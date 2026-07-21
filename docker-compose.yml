@@ -1,0 +1,56 @@
+services:
+  db:
+    container_name: postqres_db
+    image: postgres:trixie
+    networks:
+      - main
+    ports:
+      - "5432:5432"
+    restart: always
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    env_file:
+      - .env
+
+  redis:
+    image: redis:6
+    container_name: redis
+    ports:
+      - "6379:6379"
+    env_file:
+      - .env
+    networks:
+      - main
+
+  app:
+    container_name: app
+    build: .
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    restart: always
+    volumes:
+      - .:/src/
+    depends_on:
+      - db
+      - redis
+    ports:
+      - 8000:8000
+    networks:
+      - main
+    env_file:
+      - .env
+    environment:
+      - SECRET_KEY=${SECRET_KEY}
+      - EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD}
+      - EMAIL_HOST_USER=${EMAIL_HOST_USER}
+    
+
+networks:
+  main:
+volumes:
+  postgres_data:
+
+    
